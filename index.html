@@ -11,12 +11,18 @@
     <!-- Bootstrap Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
     <link rel="stylesheet" href="global.css" />
+    <!-- Supabase JS (CDN) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Auth Modal Styles -->
+    <link rel="stylesheet" href="src/auth/auth-modal.css" />
+    <!-- Academic Panel Styles -->
+    <link rel="stylesheet" href="src/academic/academic.css" />
 
 </head>
 
 <body>
     <div class="center-wrap">
-        <div class="pom-card d-flex split-row">
+        <div class="pom-card d-flex flex-row">
             <!-- LEFT: Tasks -->
             <div class="left-panel flex-fill" style="min-width:320px; flex:1 1 45%;">
                 <div class="d-flex align-items-center justify-content-between mb-2">
@@ -48,6 +54,12 @@
                 <div id="tasks-list" class="list-group mb-3" aria-live="polite">
                     <!-- elementos añadidos por JS -->
                 </div>
+
+                <!-- Academic Panel Root (para Phase 2+) -->
+                <div id="academic-panel-root" style="margin-top: 2rem;"></div>
+
+                <!-- Planner Root (para Phase 4+) -->
+                <div id="planner-root"></div>
 
                 <div class="d-flex justify-content-between align-items-center tiny">
                     <div>Tramos totales estimados: <strong id="total-pomos">0</strong></div>

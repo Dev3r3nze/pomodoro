@@ -60,7 +60,7 @@ const fullscreenIcon = fullscreenBtn.querySelector('i');
 
 fullscreenBtn.addEventListener('click', toggleFullscreen);
 
-sessionDayEl.textContent = "Sesión " + new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'numeric', year: '2-digit' });
+updateSessionDayLabel();
 
 
 // BroadcastChannel to sync across tabs (optional, fallback to storage events)
@@ -360,6 +360,13 @@ function completeCurrentInterval() {
     if (session.mode === 'focus') {
         session.completedTramos += 1;
         session.tramoIndex += 1;
+
+        // ===== PHASE 6: Emit pomodoro complete event =====
+        // Esta sesión de focus se ha completado
+        // El evento será capturado por el bridge listener en app.js
+        window.dispatchEvent(new CustomEvent('pomodoro-session-complete'))
+        console.log('📢 Emitted pomodoro-session-complete event')
+
         // schedule break
         if (session.completedTramos % LONG_BREAK_EVERY === 0) {
             session.mode = 'longBreak';
@@ -480,6 +487,38 @@ function restoreUIFromSession() {
     if (!tickInterval && session && !session.paused) startTick();
     updateUIFromSession();
     tick();
+}
+
+function updateSessionDayLabel() {
+    const baseDate = new Date().toLocaleDateString('es-ES', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'numeric',
+        year: '2-digit'
+    });
+
+    const bridge = window.__academicBridge || {};
+    if (!bridge.activePlannedId) {
+        sessionDayEl.textContent = `Sesión ${baseDate}`;
+        return;
+    }
+
+    const activeDate = bridge.activePlannedDate
+        ? new Date(`${bridge.activePlannedDate}T00:00:00`).toLocaleDateString('es-ES', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'numeric',
+            year: '2-digit'
+        })
+        : baseDate;
+
+    const activeTopic = escapeHtml(bridge.activeTopicName || 'Tema');
+    const activeSubject = escapeHtml(bridge.activeSubjectName || 'Asignatura');
+
+    sessionDayEl.innerHTML = `
+      <div>Sesión ${activeDate}</div>
+      <div class="tiny text-success">Activa: ${activeSubject} › ${activeTopic}</div>
+    `;
 }
 
 // --- Persistence ---
@@ -695,3 +734,209 @@ document.addEventListener('fullscreenchange', () => {
         fullscreenBtn.title = 'Pantalla completa';
     }
 });
+
+// ===== PHASE 1: Auth Integration =====
+// Importar y inicializar autenticación (Supabase)
+
+(async () => {
+  // 1. Cargar Supabase client
+  const { initSupabase, getCurrentSession } = await import('./src/auth/supabase-client.js');
+  const { AuthModal } = await import('./src/auth/auth-modal.js');
+  
+  // 2. Inicializar Supabase
+  const supabase = await initSupabase();
+  if (!supabase) {
+    console.warn('Phase 1: Supabase no disponible. Modo local activado.');
+    return;
+  }
+  
+  // 3. Crear modal de autenticación
+  const authModal = new AuthModal();
+  authModal.create();
+  
+  // 4. Verificar sesión actual
+  const { data: { session } } = await getCurrentSession();
+  
+  if (session) {
+    console.log('✅ Sesión activa:', session.user.email);
+    // Usuario ya autenticado
+    window.dispatchEvent(new CustomEvent('auth-ready', { detail: { user: session.user } }));
+  } else {
+    console.log('⚠️ Sin sesión. Modo local activado.');
+    // Mostrar modal
+    authModal.open();
+  }
+  
+  // 5. Escuchar cambios de auth
+  const { data } = supabase.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_IN') {
+      console.log('✅ Usuario logueado:', session.user.email);
+      authModal.close();
+      window.dispatchEvent(new CustomEvent('auth-success', { detail: { user: session.user } }));
+    } else if (event === 'SIGNED_OUT') {
+      console.log('🚪 Usuario deslogueado');
+      authModal.open();
+      window.dispatchEvent(new CustomEvent('auth-logout'));
+    }
+  });
+  
+  // 6. Guardar referencia global para Phase 2+
+  window.__supabase = supabase;
+  window.__authModal = authModal;
+  console.log('✅ Phase 1 completada: Auth + Modal listos');
+})();
+
+// ===== PHASE 3: Academic UI Mount =====
+// Montar el panel de asignaturas en #academic-panel-root
+
+(async () => {
+  // Esperar a que el DOM esté listo
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initAcademicPanel);
+  } else {
+    initAcademicPanel();
+  }
+
+  async function initAcademicPanel() {
+    // Importar el módulo de UI
+    const { mountAcademicPanel } = await import('./src/academic/academic-ui.js');
+
+    // Obtener contenedor
+    const container = document.getElementById('academic-panel-root');
+    if (!container) {
+      console.warn('⚠️ academic-panel-root no encontrado en DOM');
+      return;
+    }
+
+    // Montar panel
+    try {
+      mountAcademicPanel(container);
+      console.log('✅ Phase 3 completada: Academic UI Panel montado');
+    } catch (err) {
+      console.error('❌ Error mounting academic panel:', err);
+    }
+  }
+})();
+
+// ===== PHASE 4: Planner Mount =====
+// Montar el planificador semanal en #planner-root
+
+(async () => {
+  // Esperar a que el DOM esté listo
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initPlanner);
+  } else {
+    initPlanner();
+  }
+
+  async function initPlanner() {
+    // Importar el módulo de UI
+    const { mountPlanner } = await import('./src/academic/academic-ui.js');
+
+    // Obtener contenedor
+    const container = document.getElementById('planner-root');
+    if (!container) {
+      console.warn('⚠️ planner-root no encontrado en DOM');
+      return;
+    }
+
+    // Montar planificador
+    try {
+      mountPlanner(container);
+      console.log('✅ Phase 4 completada: Planner Panel montado');
+    } catch (err) {
+      console.error('❌ Error mounting planner panel:', err);
+    }
+  }
+})();
+
+// ===== PHASE 6: Pomodoro Bridge =====
+// Conexión entre timer y academic module
+// Registra sesiones completadas en Supabase y actualiza cobertura
+
+window.__academicBridge = {
+  activeTopicId: null,
+    activePlannedId: null,
+    activePlannedDate: null,
+    activeTopicName: null,
+    activeSubjectName: null
+}
+
+/**
+ * Setear la sesión académica activa antes de iniciar el timer
+ * Llamar esto desde academic-ui.js cuando el usuario selecciona un tema
+ * @param {Object} config - { topicId, plannedId }
+ */
+window.setAcademicSession = function({ topicId, plannedId = null, plannedDate = null, topicName = null, subjectName = null }) {
+  window.__academicBridge.activeTopicId = topicId
+  window.__academicBridge.activePlannedId = plannedId
+    window.__academicBridge.activePlannedDate = plannedDate
+    window.__academicBridge.activeTopicName = topicName
+    window.__academicBridge.activeSubjectName = subjectName
+    updateSessionDayLabel()
+    console.log('🎯 Academic session set:', { topicId, plannedId, plannedDate, topicName, subjectName })
+}
+
+/**
+ * Limpiar sesión académica
+ */
+window.clearAcademicSession = function() {
+  window.__academicBridge.activeTopicId = null
+  window.__academicBridge.activePlannedId = null
+    window.__academicBridge.activePlannedDate = null
+    window.__academicBridge.activeTopicName = null
+    window.__academicBridge.activeSubjectName = null
+    updateSessionDayLabel()
+  console.log('🧹 Academic session cleared')
+}
+
+/**
+ * Escuchar cuando se completa un pomodoro (focus session)
+ * Este evento es emitido desde completeCurrentInterval()
+ */
+window.addEventListener('pomodoro-session-complete', async () => {
+  const { activeTopicId, activePlannedId } = window.__academicBridge
+  
+  // Si no hay tema activo, no registrar nada
+  if (!activeTopicId) {
+    console.log('ℹ️ No academic session active, skipping logging')
+    return
+  }
+
+  console.log('📝 Logging pomodoro session:', { activeTopicId, activePlannedId })
+
+  try {
+    // Importar funciones de API académica
+    const { logSession, completePlannedSession } = await import('./src/academic/academic-api.js')
+
+    // 1. Registrar la sesión completada en session_logs
+    const { data: logData, error: logError } = await logSession(activeTopicId, activePlannedId)
+    if (logError) {
+      console.error('❌ Error logging session:', logError)
+    } else {
+      console.log('✅ Session logged:', logData)
+    }
+
+    // 2. Si había una sesión planificada, marcarla como completada
+    if (activePlannedId) {
+      const { data: psData, error: psError } = await completePlannedSession(activePlannedId)
+      if (psError) {
+        console.error('❌ Error completing planned session:', psError)
+      } else {
+        console.log('✅ Planned session marked complete:', psData)
+      }
+    }
+
+    // 3. Emitir evento para que academic-ui se refresque
+    window.dispatchEvent(new CustomEvent('academic-refresh'))
+    console.log('🔄 Dispatched academic-refresh event')
+
+    // 4. Limpiar la sesión activa para el próximo pomodoro
+    window.clearAcademicSession()
+
+  } catch (err) {
+    console.error('❌ Unexpected error in pomodoro-session-complete handler:', err)
+  }
+})
+
+console.log('✅ Phase 6 completada: Pomodoro Bridge inicializado');
