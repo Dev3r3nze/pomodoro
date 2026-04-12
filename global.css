@@ -397,6 +397,19 @@ body.has-custom-bg::before{
   display: none;
 }
 
+/* Paused state styling */
+.left-panel.paused-state {
+  opacity: 0.85;
+}
+
+.paused-state .alert-info {
+  background: rgba(13, 110, 253, 0.1);
+  border: 1px solid rgba(13, 110, 253, 0.3);
+  border-radius: var(--radius);
+  padding: 1rem;
+  color: #a8caff;
+}
+
 .task-row {
   cursor: grab;
 }

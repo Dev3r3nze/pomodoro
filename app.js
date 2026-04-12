@@ -758,51 +758,57 @@ function toggleLeftPanel() {
 // Importar y inicializar autenticación (Supabase)
 
 (async () => {
-  // 1. Cargar Supabase client
-  const { initSupabase, getCurrentSession } = await import('./src/auth/supabase-client.js');
-  const { AuthModal } = await import('./src/auth/auth-modal.js');
-  
-  // 2. Inicializar Supabase
-  const supabase = await initSupabase();
-  if (!supabase) {
-    console.warn('Phase 1: Supabase no disponible. Modo local activado.');
-    return;
-  }
-  
-  // 3. Crear modal de autenticación
-  const authModal = new AuthModal();
-  authModal.create();
-  
-  // 4. Verificar sesión actual
-  const { data: { session } } = await getCurrentSession();
-  
-  if (session) {
-    console.log('✅ Sesión activa:', session.user.email);
-    // Usuario ya autenticado
-    window.dispatchEvent(new CustomEvent('auth-ready', { detail: { user: session.user } }));
-  } else {
-    console.log('⚠️ Sin sesión. Modo local activado.');
-    // Mostrar modal
-    authModal.open();
-  }
-  
-  // 5. Escuchar cambios de auth
-  const { data } = supabase.auth.onAuthStateChange((event, session) => {
-    if (event === 'SIGNED_IN') {
-      console.log('✅ Usuario logueado:', session.user.email);
-      authModal.close();
-      window.dispatchEvent(new CustomEvent('auth-success', { detail: { user: session.user } }));
-    } else if (event === 'SIGNED_OUT') {
-      console.log('🚪 Usuario deslogueado');
-      authModal.open();
-      window.dispatchEvent(new CustomEvent('auth-logout'));
+  try {
+    // 1. Cargar Supabase client
+    const { initSupabase, getCurrentSession } = await import('./src/auth/supabase-client.js');
+    const { AuthModal } = await import('./src/auth/auth-modal.js');
+    
+    // 2. Intentar inicializar Supabase
+    const supabase = await initSupabase();
+    if (!supabase) {
+      console.log('⏸️ Phase 1: Supabase no disponible. Aplicación en modo local.');
+      return;
     }
-  });
-  
-  // 6. Guardar referencia global para Phase 2+
-  window.__supabase = supabase;
-  window.__authModal = authModal;
-  console.log('✅ Phase 1 completada: Auth + Modal listos');
+    
+    // 3. Crear modal de autenticación
+    const authModal = new AuthModal();
+    authModal.create();
+    
+    // 4. Verificar sesión actual
+    const { data: { session } } = await getCurrentSession();
+    
+    if (session) {
+      console.log('✅ Sesión activa:', session.user.email);
+      // Usuario ya autenticado
+      window.dispatchEvent(new CustomEvent('auth-ready', { detail: { user: session.user } }));
+    } else {
+      console.log('⚠️ Sin sesión. Modo local activado.');
+      // Mostrar modal
+      authModal.open();
+    }
+    
+    // 5. Escuchar cambios de auth
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_IN') {
+        console.log('✅ Usuario logueado:', session.user.email);
+        authModal.close();
+        window.dispatchEvent(new CustomEvent('auth-success', { detail: { user: session.user } }));
+      } else if (event === 'SIGNED_OUT') {
+        console.log('🚪 Usuario deslogueado');
+        authModal.open();
+        window.dispatchEvent(new CustomEvent('auth-logout'));
+      }
+    });
+    
+    // 6. Guardar referencia global para Phase 2+
+    window.__supabase = supabase;
+    window.__authModal = authModal;
+    console.log('✅ Phase 1 completada: Auth + Modal listos');
+  } catch (error) {
+    console.error('❌ Error en Phase 1 de inicialización:', error);
+    console.log('⏸️ Continuando con la aplicación en modo local.');
+    // La aplicación continúa normalmente sin Supabase
+  }
 })();
 
 // ===== PHASE 3: Academic UI Mount =====

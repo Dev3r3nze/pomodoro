@@ -27,22 +27,26 @@
             <!-- LEFT: Tasks -->
 
             <div class=" d-flex flex-row">
-                <div class="left-panel flex-fill" style="min-width:320px; flex:1 1 45%;">
-                    <div class="w-100 d-flex align-items-center justify-content-between mb-2">
+                <div class="left-panel flex-fill paused-state" style="min-width:320px; flex:1 1 45%;">
+                    <div class="w-100 d-flex align-items-center justify-content-between mb-3">
                         <div>
                             <h3 class="mb-0">Planificador</h3>
                         </div>
-                        
+                        <span class="badge bg-warning text-dark"><i class="bi bi-pause-circle-fill me-1"></i>Pausado</span>
                     </div>
 
+                    <div class="alert alert-info" role="alert">
+                        <i class="bi bi-info-circle me-2"></i>
+                        <strong>Proyecto en pausa</strong>
+                        <p class="mb-0 mt-2 small">El panel de planificador no está disponible temporalmente. Puedes seguir usando el temporizador de Pomodoro y tus tareas locales.</p>
+                    </div>
 
-                    <!-- Academic Panel Root (para Phase 2+) -->
-                    <div id="academic-panel-root" style="margin-top: 2rem;"></div>
+                    <!-- Academic Panel Root (para Phase 2+) - DISABLED -->
+                    <div id="academic-panel-root" style="margin-top: 2rem; display: none;"></div>
 
-                    <!-- Planner Root (para Phase 4+) -->
-                    <div id="planner-root"></div>
+                    <!-- Planner Root (para Phase 4+) - DISABLED -->
+                    <div id="planner-root" style="display: none;"></div>
 
-                    
                 </div>
 
                 <!-- RIGHT: Timer -->
@@ -58,7 +62,8 @@
                             
                         </div>
                         <div class="d-flex align-items-center gap-3">
-                            <div class="text-end">
+                            <div class="text-end d-flex align-items-center gap-2">
+                                <!-- <span class="badge bg-success"><i class="bi bi-lightning-charge-fill me-1"></i>Activo</span> -->
                                 <div id="session-state" class="meta-pill">Inactiva</div>
                             </div>
 
