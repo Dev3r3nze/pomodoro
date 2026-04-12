@@ -42,6 +42,7 @@ const sessionTotalDurationEl = document.getElementById('session-total-duration')
 const sessionCompletedDisplayEl = document.getElementById('session-completed-display');
 const currentTramoIndexEl = document.getElementById('current-tramo-index');
 const sessionDayEl = document.getElementById('session-day');
+const toggleLeftPanelBtn = document.getElementById('toggle-left-panel');
 
 // Modal
 const summaryModal = new bootstrap.Modal(document.getElementById('summaryModal'));
@@ -59,6 +60,8 @@ const fullscreenBtn = document.getElementById('fullscreen-button');
 const fullscreenIcon = fullscreenBtn.querySelector('i');
 
 fullscreenBtn.addEventListener('click', toggleFullscreen);
+
+toggleLeftPanelBtn.addEventListener('click', toggleLeftPanel);
 
 updateSessionDayLabel();
 
@@ -734,6 +737,22 @@ document.addEventListener('fullscreenchange', () => {
         fullscreenBtn.title = 'Pantalla completa';
     }
 });
+
+// Toggle left panel
+function toggleLeftPanel() {
+    const leftPanel = document.querySelector('.left-panel');
+    const icon = toggleLeftPanelBtn.querySelector('i');
+    leftPanel.classList.toggle('collapsed');
+    if (leftPanel.classList.contains('collapsed')) {
+        icon.classList.remove('bi-chevron-left');
+        icon.classList.add('bi-chevron-right');
+        toggleLeftPanelBtn.title = 'Mostrar panel izquierdo';
+    } else {
+        icon.classList.remove('bi-chevron-right');
+        icon.classList.add('bi-chevron-left');
+        toggleLeftPanelBtn.title = 'Ocultar panel izquierdo';
+    }
+}
 
 // ===== PHASE 1: Auth Integration =====
 // Importar y inicializar autenticación (Supabase)

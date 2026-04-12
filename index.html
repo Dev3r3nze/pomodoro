@@ -22,96 +22,119 @@
 
 <body>
     <div class="center-wrap">
-        <div class="pom-card d-flex flex-row">
+        <div class="pom-card p-3">
+
             <!-- LEFT: Tasks -->
-            <div class="left-panel flex-fill" style="min-width:320px; flex:1 1 45%;">
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                    <div>
-                        <h3 class="mb-0">Sesión de estudio</h3>
+
+            <div class=" d-flex flex-row">
+                <div class="left-panel flex-fill" style="min-width:320px; flex:1 1 45%;">
+                    <div class="w-100 d-flex align-items-center justify-content-between mb-2">
+                        <div>
+                            <h3 class="mb-0">Planificador</h3>
+                        </div>
+                        
                     </div>
-                    <div class="text-end">
-                        <div id="session-state" class="meta-pill">Inactiva</div>
-                    </div>
+
+
+                    <!-- Academic Panel Root (para Phase 2+) -->
+                    <div id="academic-panel-root" style="margin-top: 2rem;"></div>
+
+                    <!-- Planner Root (para Phase 4+) -->
+                    <div id="planner-root"></div>
+
+                    
                 </div>
 
-                <!-- Add task -->
-                <form id="add-task-form" class="row g-2 align-items-center mb-3">
-                    <div class="col">
-                        <input id="task-title" required placeholder="Título de la tarea"
-                            class="form-control form-control-sm" />
-                    </div>
-                    <div class="col-auto">
-                        <input id="task-estimate" type="number" min="1" value="1" class="form-control form-control-sm"
-                            style="width:90px;" />
-                    </div>
-                    <div class="col-auto">
-                        <button class="btn btn-custom btn-sm" type="submit"><i class="bi bi-plus-lg"></i>
-                            Añadir</button>
-                    </div>
-                </form>
+                <!-- RIGHT: Timer -->
+                <div class="right-panel p-5 flex-fill d-flex flex-column" style="flex:1 1 55%;">
+                    <div class="w-100 d-flex align-items-center justify-content-between mb-2">
+                        <div class="d-flex align-items-center gap-3">
+                            <button id="toggle-left-panel" class="btn btn-sm btn-outline-secondary"
+                            title="Ocultar panel izquierdo">
+                            <i class="bi bi-chevron-left"></i>
+                        </button>
 
-                <!-- Tasks list -->
-                <div id="tasks-list" class="list-group mb-3" aria-live="polite">
-                    <!-- elementos añadidos por JS -->
+                            <h3 class="mb-0">Sesión de estudio</h3>
+                            
+                        </div>
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="text-end">
+                                <div id="session-state" class="meta-pill">Inactiva</div>
+                            </div>
+
+                        </div>
+                    </div>
+                    <div class="d-flex flex-column align-items-start mb-2">
+                        <div class="d-flex align-items-center justify-content-between w-100 mb-2">
+                            <div class="tiny text-center" id="session-day">Sesión</div>
+
+                        </div>
+                        <!-- Add task -->
+                        <form id="add-task-form" class="row g-2 align-items-center mb-3">
+                            <div class="col">
+                                <input id="task-title" required placeholder="Título de la tarea"
+                                    class="form-control form-control-sm" />
+                            </div>
+                            <div class="col-auto">
+                                <input id="task-estimate" type="number" min="1" value="1"
+                                    class="form-control form-control-sm" style="width:90px;" />
+                            </div>
+                            <div class="col-auto">
+                                <button class="btn btn-custom btn-sm" type="submit"><i class="bi bi-plus-lg"></i>
+                                    Añadir</button>
+                            </div>
+                        </form>
+
+                        <!-- Tasks list -->
+                        <div id="tasks-list" class="list-group mb-3 text-center" aria-live="polite">
+                            <!-- elementos añadidos por JS -->
+                        </div>
+                        <div class="w-100 mt-5">
+                            <div class="big-timer" id="display-timer">25:00</div>
+                            <div class="tiny text-muted" id="display-mode">Concentración</div>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-center w-100 mt-3 gap-2 ">
+                            <div class="tiny">Completados</div>
+                            <div style="font-size:1.25rem;font-weight:700;" id="completed-count">0</div>
+                            <div class="tiny text-muted">tramos</div>
+                        </div>
+                    </div>
+
+                    <!-- progress -->
+                    <div class="mb-3  w-75">
+                        <div class="d-flex justify-content-between align-items-center flex-column small mb-1">
+                            <div id="progress-label">Progreso tramo</div>
+                            <!-- <div id="progress-remaining" class="tiny">25:00</div> -->
+                        </div>
+                        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+                            <div id="progress-bar" class="progress-bar" style="width:0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- controls -->
+                    <div class="mb-3 controls d-flex gap-2">
+                        <button id="start-session" class="btn btn-success d-flex align-items-center"
+                            title="Iniciar sesión"><i class="bi bi-play-fill me-2"></i> Iniciar sesión</button>
+                        <button id="pause-resume" class="btn btn-outline-primary d-flex align-items-center" disabled><i
+                                class="bi bi-pause-fill me-2"></i> Pausar</button>
+                        <button id="end-session" class="btn btn-danger d-flex align-items-center ms-auto" disabled><i
+                                class="bi bi-stop-fill me-2"></i> Terminar sesión</button>
+                    </div>
+
+                    <!-- small session summary / controls -->
+                    <div class="d-flex gap-3 align-items-center tiny mb-3">
+                        <div>Duración total sesión: <strong id="session-total-duration">0m</strong></div>
+                        <!-- <div>|</div> -->
+                        <!-- <div>Tramos completados: <strong id="session-completed-display">0</strong></div> -->
+                        <div>|</div>
+                        <div>Tramo actual: <strong id="current-tramo-index">—</strong></div>
+                    </div>
+                    <div class="d-flex w-100 justify-content-between align-items-center tiny">
+                        <div>Tramos totales estimados: <strong id="total-pomos">0</strong></div>
+                        <div>Duración estimada: <strong id="total-duration">0 min</strong></div>
+                    </div>
+
                 </div>
-
-                <!-- Academic Panel Root (para Phase 2+) -->
-                <div id="academic-panel-root" style="margin-top: 2rem;"></div>
-
-                <!-- Planner Root (para Phase 4+) -->
-                <div id="planner-root"></div>
-
-                <div class="d-flex justify-content-between align-items-center tiny">
-                    <div>Tramos totales estimados: <strong id="total-pomos">0</strong></div>
-                    <div>Duración estimada: <strong id="total-duration">0 min</strong></div>
-                </div>
-            </div>
-
-            <!-- RIGHT: Timer -->
-            <div class="right-panel mt-5 flex-fill d-flex flex-column" style="flex:1 1 55%;">
-                <div class="d-flex flex-column align-items-start mb-2">
-                    <div>
-                        <div class="tiny text-center" id="session-day">Sesión</div>
-                        <div class="big-timer" id="display-timer">25:00</div>
-                        <div class="tiny text-muted" id="display-mode">Concentración</div>
-                    </div>
-                    <div class="d-flex align-items-center justify-content-center w-100 mt-3 gap-2 ">
-                        <div class="tiny">Completados</div>
-                        <div style="font-size:1.25rem;font-weight:700;" id="completed-count">0</div>
-                        <div class="tiny text-muted">tramos</div>
-                    </div>
-                </div>
-
-                <!-- progress -->
-                <div class="mb-3  w-75">
-                    <div class="d-flex justify-content-between align-items-center flex-column small mb-1">
-                        <div id="progress-label">Progreso tramo</div>
-                        <!-- <div id="progress-remaining" class="tiny">25:00</div> -->
-                    </div>
-                    <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100">
-                        <div id="progress-bar" class="progress-bar" style="width:0%"></div>
-                    </div>
-                </div>
-
-                <!-- controls -->
-                <div class="mb-3 controls d-flex gap-2">
-                    <button id="start-session" class="btn btn-success d-flex align-items-center"
-                        title="Iniciar sesión"><i class="bi bi-play-fill me-2"></i> Iniciar sesión</button>
-                    <button id="pause-resume" class="btn btn-outline-primary d-flex align-items-center" disabled><i
-                            class="bi bi-pause-fill me-2"></i> Pausar</button>
-                    <button id="end-session" class="btn btn-danger d-flex align-items-center ms-auto" disabled><i
-                            class="bi bi-stop-fill me-2"></i> Terminar sesión</button>
-                </div>
-
-                <!-- small session summary / controls -->
-                <div class="d-flex gap-3 align-items-center tiny mb-3">
-                    <div>Duración total sesión: <strong id="session-total-duration">0m</strong></div>
-                    <!-- <div>|</div> -->
-                    <!-- <div>Tramos completados: <strong id="session-completed-display">0</strong></div> -->
-                    <div>|</div>
-                    <div>Tramo actual: <strong id="current-tramo-index">—</strong></div>
-                </div>
-
             </div>
         </div>
     </div>
