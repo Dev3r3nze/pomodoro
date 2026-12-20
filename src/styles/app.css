@@ -264,7 +264,7 @@ button:disabled {
 .has-bg .card {
   background: rgb(11 15 20 / 0.8);
   box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.6);
-  backdrop-filter: blur(16px);
+  backdrop-filter: blur(2px);
 }
 
 /* Luz en el borde, cerca del puntero. */
