@@ -55,7 +55,12 @@ function Editor({ task, movable, onClose }: { task: Task; movable: boolean; onCl
   };
 
   return (
-    <form className="task-editor" onSubmit={submit} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+    <form className="task-editor" onSubmit={submit} onKeyDown={(e) => {
+        if (e.key !== 'Escape') return;
+        e.preventDefault(); // que no cierre también el panel
+        onClose();
+      }}
+    >
       <input className="field" autoFocus required aria-label="Título" value={title} onChange={(e) => setTitle(e.target.value)} />
       <label className="estimate">
         <input className="field" type="number" min={1} max={99} aria-label="Tramos estimados" value={estimate} onChange={(e) => setEstimate(e.target.value)} />

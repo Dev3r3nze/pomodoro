@@ -132,7 +132,10 @@ export function SessionsPanel({ data, today, open, onClose }: Props) {
     selected === today ? 'Hoy' : fromDay(selected).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
 
   return (
-    <aside id="sessions-panel" className={`panel${open ? ' is-open' : ''}`} aria-label="Sesiones" onKeyDown={(e) => e.key === 'Escape' && !e.defaultPrevented && onClose()}>
+    <aside id="sessions-panel" className={`panel${open ? ' is-open' : ''}`} aria-label="Sesiones" onKeyDown={(e) => {
+      // Escape dentro de un diálogo o del editor no cierra el panel.
+      if (e.key === 'Escape' && !e.defaultPrevented && !(e.target as Element).closest('dialog')) onClose();
+    }}>
       <div className="panel-inner">
         <header className="panel-head">
           <h2>Sesiones</h2>
