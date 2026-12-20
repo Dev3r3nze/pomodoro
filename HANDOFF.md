@@ -11,7 +11,10 @@
 - Fase 5: Spotify plegable, animaciones, reduced-motion, móvil 375 px.
 - Fase 6: flujos probados en navegador (dev y `vite preview`) y workflow `.github/workflows/deploy.yml`.
 
+- Ajustes tras la revisión de Hugo: tarjeta centrada sin oscurecer el fondo, planificador como hoja inferior en vertical, jerarquía de tareas, borde del editor sin recortar, microinteracciones y partículas (`src/lib/particles.ts`).
+
 ## No probado
+- Fluidez real de las animaciones: el navegador de pruebas va a pocos fps.
 - Que el sonido y la música se oigan; que la música siga al plegar (solo se comprobó que el iframe sigue montado).
 - Notificación real del sistema (permiso simulado) y pantalla completa.
 - Firefox, Safari y móvil físico (375 px solo emulado).

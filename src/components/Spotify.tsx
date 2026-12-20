@@ -32,7 +32,9 @@ export function Spotify() {
           setOpen(!open);
         }}
       >
-        {open ? <ChevronDown /> : <Music />}
+        <span key={String(open)} className="swap-icon">
+          {open ? <ChevronDown /> : <Music />}
+        </span>
       </button>
     </div>
   );

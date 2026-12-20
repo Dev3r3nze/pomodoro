@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useRef, type KeyboardEvent } from 'react';
+import { motion } from 'motion/react';
+import { useState, useRef, type KeyboardEvent } from 'react';
 import type { DayLoad } from '../lib/data';
 import { fromDay, monthGrid, toDay, type Day } from '../lib/dates';
 import { tramos } from '../lib/format';
@@ -26,6 +27,10 @@ export function Calendar({ loads, today, selected, onSelect }: Props) {
   const grid = useRef<HTMLDivElement>(null);
   const month = fromDay(selected);
   const days = monthGrid(month.getFullYear(), month.getMonth());
+  // Al cambiar de mes, la cuadrícula entra desde el lado hacia el que se avanza.
+  const monthKey = selected.slice(0, 7);
+  const [shown, setShown] = useState({ month: monthKey, direction: 0 });
+  if (shown.month !== monthKey) setShown({ month: monthKey, direction: monthKey > shown.month ? 1 : -1 });
   const title = month.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
 
   const shiftMonth = (n: number) => {
@@ -59,7 +64,15 @@ export function Calendar({ loads, today, selected, onSelect }: Props) {
           <span key={d}>{d === 'miércoles' ? 'X' : d[0]!.toUpperCase()}</span>
         ))}
       </div>
-      <div className="calendar-grid" ref={grid} onKeyDown={onKey}>
+      <motion.div
+        key={monthKey}
+        className="calendar-grid"
+        ref={grid}
+        onKeyDown={onKey}
+        initial={shown.direction ? { opacity: 0, x: shown.direction * 28 } : false}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+      >
         {days.map((day) => {
           const load = loads.get(day);
           const outside = day.slice(0, 7) !== selected.slice(0, 7);
@@ -80,17 +93,20 @@ export function Calendar({ loads, today, selected, onSelect }: Props) {
               aria-current={day === today ? 'date' : undefined}
               aria-label={label}
               title={label}
-              className={`day level-${level(load?.worked ?? 0)}${outside ? ' is-outside' : ''}`}
+              className={`day level-${level(load?.worked ?? 0)}${outside ? ' is-outside' : ''}${day < today ? ' is-past' : ''}`}
               onClick={() => onSelect(day)}
             >
               <span>{Number(day.slice(8))}</span>
-              <small>{load?.planned || ''}</small>
+              {/* La clave reinicia la animación: la cifra salta cuando cambia la carga del día. */}
+              <small key={load?.planned ?? 0}>{load?.planned || ''}</small>
             </button>
           );
         })}
-      </div>
+      </motion.div>
       <p className="calendar-legend">
-        <span>Número pequeño: tramos planificados.</span>
+        <span>
+          <small>2</small> tramos planificados
+        </span>
         <span>
           <i className="level-1" />
           <i className="level-2" />

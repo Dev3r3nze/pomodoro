@@ -12,8 +12,9 @@
   --accent-soft: rgb(124 92 255 / 0.16);
   --break: #35c7de;
   --danger: #ff8a8a;
+  --late: #ffb86b;
   --radius: 10px;
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
   color-scheme: dark;
   accent-color: var(--accent);
 }
@@ -99,7 +100,12 @@ button:disabled {
   white-space: nowrap;
   transition:
     background-color 0.15s,
-    border-color 0.15s;
+    border-color 0.15s,
+    scale 0.15s var(--ease);
+}
+
+:is(.btn, .icon-btn, .day, .spotify-toggle):active:not(:disabled) {
+  scale: 0.94;
 }
 
 .btn:hover:not(:disabled) {
@@ -138,7 +144,8 @@ button:disabled {
   font-size: 1rem;
   transition:
     background-color 0.15s,
-    color 0.15s;
+    color 0.15s,
+    scale 0.15s var(--ease);
 }
 
 .icon-btn:hover:not(:disabled) {
@@ -154,6 +161,12 @@ button:disabled {
   border-radius: var(--radius);
   background: var(--field);
   caret-color: var(--accent-text);
+}
+
+/* El anillo se dibuja sobre el borde: así ninguna zona con scroll lo recorta. */
+.field:focus-visible {
+  border-color: var(--accent-text);
+  outline-offset: -1px;
 }
 
 .field::placeholder {
@@ -176,19 +189,21 @@ button:disabled {
   inset: 0;
   z-index: -1;
   background: center / cover no-repeat;
+  animation: appear 0.6s var(--ease);
 }
 
-.backdrop::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: rgb(11 15 20 / 0.78);
-}
-
+/* La imagen se ve tal cual: cada zona con texto lleva su propio fondo oscuro. */
 .has-bg {
   --muted: #c6cfdb;
-  --field: rgb(11 15 20 / 0.55);
-  text-shadow: 0 1px 8px rgb(0 0 0 / 0.55);
+}
+
+.has-bg .topbar :is(.btn, .icon-btn) {
+  background: rgb(11 15 20 / 0.78);
+  color: var(--text);
+}
+
+.has-bg .topbar :is(.btn, .icon-btn):hover {
+  background: rgb(11 15 20 / 0.92);
 }
 
 .app {
@@ -198,10 +213,14 @@ button:disabled {
 }
 
 .stage {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
+  /* El reloj se mide con el alto libre, también con el planificador abierto debajo. */
+  container-type: size;
 }
 
 .topbar,
@@ -209,10 +228,13 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.25rem;
+  gap: 0.35rem;
 }
 
 .topbar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 5;
   padding: 0.75rem 1rem 0;
 }
 
@@ -220,11 +242,49 @@ button:disabled {
   display: flex;
   flex: 1;
   flex-direction: column;
+  justify-content: center;
   width: 100%;
-  max-width: 40rem;
+  max-width: 46rem;
   min-height: 0;
   margin: 0 auto;
-  padding: 0 1.25rem 1rem;
+  padding: 4rem 1.25rem;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: clamp(1.25rem, 4cqh, 2.25rem) clamp(1rem, 5cqw, 2.25rem) clamp(1rem, 3cqh, 1.75rem);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: rgb(18 23 31 / 0.6);
+}
+
+.has-bg .card {
+  background: rgb(11 15 20 / 0.8);
+  box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.6);
+  backdrop-filter: blur(16px);
+}
+
+/* Luz en el borde, cerca del puntero. */
+.card::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  background: radial-gradient(16rem circle at var(--px, 50%) var(--py, 0), var(--accent-text), transparent 70%);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+
+.card:hover::before {
+  opacity: 1;
 }
 
 /* ── Timer ─────────────────────────────────── */
@@ -233,7 +293,9 @@ button:disabled {
   display: flex;
   flex-direction: column;
   align-items: center;
+  flex: none;
   text-align: center;
+  container-type: inline-size;
   --tone: var(--accent);
 }
 
@@ -251,12 +313,18 @@ button:disabled {
   color: var(--break);
 }
 
+.timer-mode-name {
+  display: inline-block;
+}
+
 .timer-paused {
   color: var(--text);
 }
 
 .timer-clock {
-  font-size: clamp(5rem, min(23vw, 19vh), 10.5rem);
+  position: relative;
+  font-size: clamp(4rem, min(33cqi, 19cqh), 14rem);
+  transition: color 0.3s;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.035em;
@@ -267,7 +335,34 @@ button:disabled {
   color: var(--muted);
 }
 
+.wave {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1.4em;
+  aspect-ratio: 1;
+  border: 2px solid var(--tone);
+  border-radius: 50%;
+  opacity: 0;
+  translate: -50% -50%;
+  pointer-events: none;
+  animation: wave 1.1s var(--ease);
+}
+
+@keyframes wave {
+  from {
+    opacity: 0.9;
+    scale: 0.3;
+  }
+  to {
+    opacity: 0;
+    scale: 2.4;
+  }
+}
+
 .counter {
+  /* Los dígitos que salen son absolutos: sin esto no se recortan. */
+  position: relative;
   display: inline-flex;
   overflow: hidden;
 }
@@ -299,7 +394,9 @@ button:disabled {
   height: 100%;
   background: var(--tone);
   transform-origin: left;
-  transition: transform 0.25s linear;
+  transition:
+    transform 0.25s linear,
+    background-color 0.6s;
 }
 
 .controls {
@@ -308,6 +405,35 @@ button:disabled {
   justify-content: center;
   gap: 0.6rem;
   margin-top: 1.25rem;
+}
+
+.controls > * {
+  animation: pop 0.3s var(--ease);
+}
+
+.swap-icon {
+  display: inline-grid;
+  animation: swap 0.25s var(--ease);
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes swap {
+  from {
+    opacity: 0;
+    transform: rotate(-70deg) scale(0.6);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }
 
 .timer-meta {
@@ -328,10 +454,9 @@ button:disabled {
 
 .today {
   display: flex;
-  flex: 1;
   flex-direction: column;
-  min-height: 12rem;
-  margin-top: clamp(1rem, 4vh, 2.75rem);
+  min-height: 0;
+  margin-top: clamp(1rem, 3.5cqh, 2.5rem);
 }
 
 .today h2 {
@@ -350,10 +475,9 @@ button:disabled {
 }
 
 .today-list {
-  flex: 1;
   min-height: 0;
   margin-top: 0.5rem;
-  overflow-y: auto;
+  overflow: hidden auto;
 }
 
 .add-task {
@@ -378,25 +502,66 @@ button:disabled {
 }
 
 .task {
-  border-bottom: 1px solid var(--line);
+  position: relative;
 }
 
-.task.is-active {
+.task + .task {
+  border-top: 1px solid var(--line);
+}
+
+.task-active,
+.task-flash {
+  position: absolute;
+  inset: 0;
   border-radius: var(--radius);
   background: var(--accent-soft);
-  border-bottom-color: transparent;
+  pointer-events: none;
 }
 
-.task.is-dragged {
-  opacity: 0.4;
+.task-flash {
+  background: rgb(124 92 255 / 0.45);
+}
+
+.task-row,
+.task-unfold {
+  position: relative;
 }
 
 .task-row {
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  min-height: 3rem;
+  min-height: 3.1rem;
   padding-right: 0.25rem;
+  border-radius: var(--radius);
+  transition:
+    background-color 0.15s,
+    scale 0.2s var(--ease);
+}
+
+.task-row:hover {
+  background: rgb(255 255 255 / 0.04);
+}
+
+/* Al levantarla se marca el hueco donde caerá. */
+.task.is-dragged .task-row {
+  background: var(--accent-soft);
+  outline: 1px dashed var(--accent-text);
+  outline-offset: -1px;
+  scale: 0.98;
+}
+
+.task-group {
+  display: flex;
+  gap: 0.4rem;
+  padding: 1rem 0 0.35rem 1.85rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.task-group span {
+  color: var(--muted);
+  font-weight: 400;
 }
 
 .grip {
@@ -422,29 +587,123 @@ button:disabled {
   cursor: pointer;
 }
 
-.task-check input {
+.check {
+  display: grid;
   flex: none;
-  width: 1.1rem;
-  height: 1.1rem;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
   margin: 0;
+  appearance: none;
+  border: 1.5px solid rgb(255 255 255 / 0.45);
+  border-radius: 7px;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    scale 0.2s var(--ease);
+}
+
+.task-check:hover .check {
+  border-color: var(--accent-text);
+}
+
+.check:active {
+  scale: 0.8;
+}
+
+.check:checked {
+  border-color: var(--accent-fill);
+  background: var(--accent-fill);
+}
+
+.check::after {
+  content: '';
+  width: 0.36rem;
+  height: 0.68rem;
+  margin-top: -0.14rem;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  clip-path: inset(100% 0 0 0);
+  transition: clip-path 0.25s var(--ease) 0.05s;
+}
+
+.check:checked::after {
+  clip-path: inset(-2px);
+}
+
+.task-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.task-late {
+  color: var(--late);
+  font-size: 0.8125rem;
 }
 
 .task-title {
   overflow-wrap: anywhere;
+  font-weight: 500;
+  /* En línea para que el tachado recorra también los títulos de varias líneas. */
+  text-decoration: line-through transparent 1.5px;
+  transition:
+    text-decoration-color 0.3s,
+    color 0.3s;
+}
+
+.is-active .task-title {
+  font-weight: 650;
 }
 
 .is-done .task-title {
   color: var(--muted);
-  text-decoration: line-through;
+  font-weight: 400;
+  text-decoration-color: currentColor;
 }
 
-.task-count {
+.task-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   color: var(--muted);
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
 
-.is-active .task-count {
+.is-active .task-progress {
   color: var(--text);
+}
+
+.pips {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.pips i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.4);
+}
+
+.pips .is-full {
+  background: var(--accent-text);
+  box-shadow: none;
+  animation: pip 0.5s var(--ease);
+}
+
+.is-done .pips {
+  opacity: 0.6;
+}
+
+@keyframes pip {
+  from {
+    transform: scale(2.4);
+  }
 }
 
 .task-actions {
@@ -455,17 +714,55 @@ button:disabled {
   color: var(--accent-text);
 }
 
+/* Con ratón, las acciones ocupan el sitio de los tramos solo al pasar por la fila. */
 @media (hover: hover) and (min-width: 721px) {
-  .task-actions .icon-btn:not([aria-pressed='true']),
+  .task-row {
+    padding-right: 0.6rem;
+  }
+
+  .task-actions {
+    position: absolute;
+    right: 0.25rem;
+  }
+
+  .task-actions,
   .grip {
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .task-progress {
+    transition: opacity 0.15s;
+  }
+
+  .task-row:hover :is(.task-actions, .grip),
+  .task-actions:focus-within,
+  .grip:focus-visible {
+    opacity: 1;
+  }
+
+  .task-row:hover .task-progress,
+  .task-row:has(.task-actions:focus-within) .task-progress {
     opacity: 0;
   }
 
-  .task:hover .task-actions .icon-btn,
-  .task:focus-within .task-actions .icon-btn,
-  .task:hover .grip,
-  .grip:focus-visible {
-    opacity: 1;
+  .task-row:hover .task-check,
+  .task-row:has(.task-actions:focus-within) .task-check {
+    padding-right: 3.25rem;
+  }
+}
+
+.task-unfold {
+  display: grid;
+  min-height: 3.1rem;
+  grid-template-rows: 1fr;
+  animation: unfold 0.3s var(--ease);
+}
+
+@keyframes unfold {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0.3;
   }
 }
 
@@ -473,7 +770,9 @@ button:disabled {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  padding: 0.6rem 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0.6rem 0.5rem;
 }
 
 .task-editor > .field {
@@ -511,30 +810,40 @@ button:disabled {
   overflow: hidden;
   visibility: hidden;
   background: var(--surface);
-  text-shadow: none;
   transition:
-    width 0.25s var(--ease),
-    visibility 0.25s;
+    width 0.4s var(--ease),
+    height 0.4s var(--ease),
+    visibility 0.4s;
 }
 
 .panel.is-open {
-  width: 23rem;
+  width: 25rem;
   visibility: visible;
 }
 
 .has-bg .panel {
-  background: rgb(14 19 26 / 0.92);
+  background: rgb(14 19 26 / 0.94);
 }
 
 .panel-inner {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
-  width: 23rem;
+  width: 25rem;
   height: 100%;
-  padding: 0.75rem 1rem 1.5rem;
+  padding: 0.75rem 1.25rem 1.5rem;
   overflow-y: auto;
   border-right: 1px solid var(--line);
+  opacity: 0;
+  transform: translateX(-1.5rem);
+  transition:
+    opacity 0.3s,
+    transform 0.4s var(--ease);
+}
+
+.is-open .panel-inner {
+  opacity: 1;
+  transform: none;
 }
 
 .panel h2 {
@@ -545,13 +854,13 @@ button:disabled {
   font-size: 0.9375rem;
 }
 
-.panel h3::first-letter {
+:is(.calendar h3, .day-head h3)::first-letter {
   text-transform: uppercase;
 }
 
 .panel-head,
 .calendar-nav,
-.overdue > div {
+.overdue > header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -577,7 +886,8 @@ button:disabled {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 2.75rem;
+  gap: 1px;
+  height: 3.1rem;
   padding: 0;
   border: 1px solid transparent;
   border-radius: 8px;
@@ -586,13 +896,43 @@ button:disabled {
   line-height: 1.15;
   transition:
     background-color 0.2s,
-    border-color 0.15s;
+    border-color 0.15s,
+    scale 0.15s var(--ease);
+}
+
+.day small,
+.calendar-legend small {
+  display: inline-block;
+  min-width: 1.15rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.14);
+  color: var(--text);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.05rem;
+  text-align: center;
 }
 
 .day small {
-  min-height: 0.9rem;
+  animation: pip 0.4s var(--ease);
+}
+
+.day small:empty {
+  min-height: 1.05rem;
+  background: none;
+}
+
+.day > span {
+  min-width: 1.5rem;
+  border-radius: 999px;
+  font-weight: 600;
+  line-height: 1.4rem;
+}
+
+.day.is-past:not(.level-1, .level-2, .level-3) > span {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-weight: 400;
 }
 
 .day:hover {
@@ -611,24 +951,15 @@ button:disabled {
   background: rgb(124 92 255 / 0.66);
 }
 
-.day:is(.level-1, .level-2, .level-3) small {
-  color: var(--text);
-}
-
 .day.is-outside span {
   color: var(--muted);
   font-weight: 300;
 }
 
-.day[aria-current='date'] span {
-  color: var(--accent-text);
-  font-weight: 800;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.day:is(.level-2, .level-3)[aria-current='date'] span {
+.day[aria-current='date'] > span {
+  background: var(--accent-fill);
   color: #fff;
+  font-weight: 700;
 }
 
 .day[aria-pressed='true'] {
@@ -653,11 +984,84 @@ button:disabled {
   border-radius: 2px;
 }
 
-.day-detail,
-.overdue {
+/* El día elegido manda: título grande, carga, pendientes y, en segundo plano, lo ya hecho. */
+.panel-day {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 1.5rem;
+}
+
+.day-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.day-head h3 {
+  font-size: 1.625rem;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.day-head > p {
+  color: var(--muted);
+}
+
+.day-load {
+  margin-top: 0.75rem;
+}
+
+.day-load p {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.day-load strong {
+  color: var(--text);
+}
+
+.day-bar {
+  height: 4px;
+  margin-top: 0.4rem;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.day-bar > div {
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform 0.5s var(--ease);
+}
+
+.day-detail .empty {
+  padding: 0;
+}
+
+.panel .task:not(.is-done) .task-title {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.panel .is-done .task-row {
+  min-height: 2.4rem;
+}
+
+.overdue {
+  padding: 0.75rem;
+  border-radius: 14px;
+  background: rgb(255 184 107 / 0.1);
+}
+
+.overdue h3 {
+  color: var(--late);
+}
+
+.overdue h3 span {
+  font-weight: 400;
 }
 
 .panel .add-task {
@@ -672,32 +1076,68 @@ button:disabled {
   margin-left: auto;
 }
 
-.panel .task-row {
-  flex-wrap: wrap;
-}
-
-.panel .task-actions {
-  margin-left: auto;
-}
-
-.panel .task-actions .icon-btn,
-.panel .grip {
-  opacity: 1;
+.records h3 {
+  margin-bottom: 0.35rem;
 }
 
 .records li {
+  display: flex;
+  gap: 0.75rem;
   padding: 0.5rem 0;
   border-top: 1px solid var(--line);
   color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.records time {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
 }
 
 .records strong {
   color: var(--text);
+  font-weight: 600;
 }
 
 .records span {
   display: block;
   overflow-wrap: anywhere;
+}
+
+.more {
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+}
+
+.more summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.75rem;
+  color: var(--muted);
+  cursor: pointer;
+  list-style: none;
+}
+
+.more summary::-webkit-details-marker {
+  display: none;
+}
+
+.more summary:hover {
+  color: var(--text);
+}
+
+.more summary svg {
+  transition: rotate 0.25s var(--ease);
+}
+
+.more[open] summary svg {
+  rotate: 180deg;
+}
+
+.more[open] > :not(summary) {
+  margin-top: 0.75rem;
+  animation: pop 0.25s var(--ease);
 }
 
 .setting label {
@@ -728,7 +1168,63 @@ button:disabled {
   justify-content: flex-end;
 }
 
-@media (max-width: 900px) {
+/* Pantalla vertical: el planificador sube desde abajo, con el calendario junto al día. */
+@media (min-width: 721px) and (orientation: portrait) {
+  .app {
+    flex-direction: column;
+  }
+
+  .panel {
+    order: 2;
+    width: 100%;
+    height: 0;
+  }
+
+  .panel.is-open {
+    width: 100%;
+    height: 46dvh;
+    border-top: 1px solid var(--line);
+  }
+
+  .panel-inner {
+    display: grid;
+    grid-template: auto auto 1fr / minmax(0, 21rem) minmax(0, 1fr);
+    gap: 1rem 2.5rem;
+    width: 100%;
+    max-width: 66rem;
+    height: 46dvh;
+    margin: 0 auto;
+    padding: 1rem 1.5rem 1.25rem;
+    border: 0;
+    transform: translateY(2rem);
+  }
+
+  .panel-head {
+    grid-column: 1 / -1;
+  }
+
+  .calendar,
+  .more {
+    grid-column: 1;
+  }
+
+  .more {
+    align-self: end;
+  }
+
+  .panel .add-task {
+    flex-wrap: nowrap;
+  }
+
+  .panel-day {
+    grid-area: 2 / 2 / 4 / 3;
+    min-height: 0;
+    padding-right: 0.5rem;
+    overflow: hidden auto;
+  }
+}
+
+@media (max-width: 720px) {
   .panel,
   .panel.is-open {
     position: fixed;
@@ -737,8 +1233,8 @@ button:disabled {
     width: 100%;
     transform: translateX(-100%);
     transition:
-      transform 0.25s var(--ease),
-      visibility 0.25s;
+      transform 0.35s var(--ease),
+      visibility 0.35s;
   }
 
   .panel.is-open {
@@ -756,7 +1252,7 @@ button:disabled {
 }
 
 /* Ventana baja en escritorio: la página hace scroll y el panel se queda fijo. */
-@media (min-width: 901px) and (max-height: 620px) {
+@media (min-width: 721px) and (max-height: 620px) {
   .panel {
     position: sticky;
     top: 0;
@@ -767,7 +1263,7 @@ button:disabled {
 /* ── Música ────────────────────────────────── */
 
 .spotify {
-  position: fixed;
+  position: absolute;
   right: 1rem;
   bottom: 1rem;
   z-index: 10;
@@ -786,11 +1282,12 @@ button:disabled {
   width: min(22rem, calc(100vw - 2rem));
   visibility: hidden;
   opacity: 0;
-  transform: translateY(8px);
+  transform: translateY(12px) scale(0.92);
+  transform-origin: bottom right;
   transition:
-    opacity 0.2s var(--ease),
-    transform 0.2s var(--ease),
-    visibility 0.2s;
+    opacity 0.2s,
+    transform 0.35s var(--ease),
+    visibility 0.35s;
 }
 
 .spotify-player.is-open {
@@ -835,6 +1332,29 @@ button:disabled {
 
 .dialog::backdrop {
   background: rgb(4 6 9 / 0.72);
+  animation: appear 0.25s;
+  transition: opacity 0.15s;
+}
+
+.dialog.is-closing::backdrop {
+  opacity: 0;
+}
+
+/* ── Partículas ────────────────────────────── */
+
+.particle {
+  position: fixed;
+  z-index: 50;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.particle-dash {
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
 }
 
 .dialog-body {
@@ -896,8 +1416,21 @@ button:disabled {
     overflow: visible;
   }
 
+  .stage {
+    min-height: 100dvh;
+    container-type: normal;
+  }
+
+  .spotify {
+    position: fixed;
+  }
+
   .column {
-    padding-bottom: 5.5rem;
+    padding: 4rem 0.75rem 5.5rem;
+  }
+
+  .card {
+    flex: none;
   }
 
   .today-list {

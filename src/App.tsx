@@ -1,6 +1,6 @@
 import { CalendarDays, Maximize, Minimize } from 'lucide-react';
-import { MotionConfig } from 'motion/react';
-import { useEffect, useState } from 'react';
+import { AnimatePresence, motion, MotionConfig } from 'motion/react';
+import { useEffect, useState, type PointerEvent } from 'react';
 import { BackgroundButtons, useBackground } from './components/Background';
 import { SessionsPanel } from './components/SessionsPanel';
 import { Spotify } from './components/Spotify';
@@ -25,6 +25,13 @@ function useFullscreen() {
   return { active, toggle };
 }
 
+/** El borde de la tarjeta se ilumina cerca del puntero (idea de las tarjetas con foco de Aceternity). */
+function followPointer(e: PointerEvent<HTMLElement>) {
+  const box = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty('--px', `${e.clientX - box.left}px`);
+  e.currentTarget.style.setProperty('--py', `${e.clientY - box.top}px`);
+}
+
 export function App() {
   const data = useData();
   const now = useNow();
@@ -36,7 +43,7 @@ export function App() {
   const session = data.session;
   const [panelOpen, setPanelOpen] = useSetting('panel', false);
   // En móvil el panel tapa la vista: lo de detrás no debe recibir el foco.
-  const panelCovers = useMediaQuery('(max-width: 900px)') && panelOpen;
+  const panelCovers = useMediaQuery('(max-width: 720px)') && panelOpen;
 
   // Vence los tramos; solo la pestaña que aplica el cambio avisa.
   useEffect(() => {
@@ -88,7 +95,7 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      {background.url && <div className="backdrop" style={{ backgroundImage: `url("${background.url}")` }} />}
+      {background.url && <div key={background.url} className="backdrop" style={{ backgroundImage: `url("${background.url}")` }} />}
       <div className={`app${background.url ? ' has-bg' : ''}`}>
         <SessionsPanel data={data} today={today} open={panelOpen} onClose={() => setPanelOpen(false)} />
         <div className="stage" inert={panelCovers}>
@@ -111,27 +118,29 @@ export function App() {
           </header>
 
           <main className="column">
-            <Timer data={data} now={now} today={today} onFinish={end} />
-            <section className="today" aria-labelledby="today-title">
-              <h2 id="today-title">
-                Tareas de hoy
-                <span>{fromDay(today).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
-              </h2>
-              <AddTask day={today} placeholder="¿Qué vas a hacer?" />
-              <div className="today-list">
-                <TaskList
-                  tasks={tasks}
-                  empty="Añade una tarea y estima cuántos tramos te llevará."
-                  activeId={active?.id ?? null}
-                  onSelect={(id) => update((d) => ({ ...d, activeTaskId: id }))}
-                />
-              </div>
-            </section>
+            <div className="card" onPointerMove={followPointer}>
+              <Timer data={data} now={now} today={today} onFinish={end} />
+              <section className="today" aria-labelledby="today-title">
+                <h2 id="today-title">
+                  Tareas de hoy
+                  <span>{fromDay(today).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+                </h2>
+                <AddTask day={today} placeholder="¿Qué vas a hacer?" />
+                <motion.div className="today-list" layoutScroll>
+                  <TaskList
+                    tasks={tasks}
+                    empty="Añade una tarea y estima cuántos tramos te llevará."
+                    activeId={active?.id ?? null}
+                    onSelect={(id) => update((d) => ({ ...d, activeTaskId: id }))}
+                  />
+                </motion.div>
+              </section>
+            </div>
           </main>
           <Spotify />
         </div>
       </div>
-      {summary && <Summary summary={summary} onClose={() => setSummary(null)} />}
+      <AnimatePresence>{summary && <Summary key="summary" summary={summary} onClose={() => setSummary(null)} />}</AnimatePresence>
     </MotionConfig>
   );
 }

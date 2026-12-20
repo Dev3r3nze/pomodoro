@@ -1,10 +1,12 @@
-import { Download, Upload, X } from 'lucide-react';
+import { ChevronDown, Download, Upload, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { applyBackup, parseBackup, toBackup, type Backup } from '../lib/backup';
 import { bringToToday, dayLoads, overdue, tasksOfDay, type Data } from '../lib/data';
 import { fromDay, type Day } from '../lib/dates';
 import { duration, tramos } from '../lib/format';
 import { update, useSetting } from '../lib/store';
+import { estimatedMs } from '../lib/timer';
 import { Calendar } from './Calendar';
 import { Dialog } from './Dialog';
 import { AddTask, TaskList } from './Tasks';
@@ -54,31 +56,33 @@ function Backups({ data }: { data: Data }) {
           if (file) void read(file);
         }}
       />
-      {pending && (
-        <Dialog label="Confirmar importación" onClose={() => setPending(null)}>
-          <h2>¿Sustituir tus datos?</h2>
-          <p>
-            Se borrarán {data.tasks.length} tareas y {data.history.length} sesiones guardadas, y se cargarán {pending.tasks.length} tareas y{' '}
-            {pending.history.length} sesiones del archivo.
-          </p>
-          <div className="dialog-actions">
-            <button type="button" className="btn" autoFocus onClick={() => setPending(null)}>
-              Cancelar
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => {
-                update((d) => applyBackup(d, pending));
-                setPending(null);
-                setMessage('Copia importada.');
-              }}
-            >
-              Sustituir
-            </button>
-          </div>
-        </Dialog>
-      )}
+      <AnimatePresence>
+        {pending && (
+          <Dialog key="import" label="Confirmar importación" onClose={() => setPending(null)}>
+            <h2>¿Sustituir tus datos?</h2>
+            <p>
+              Se borrarán {data.tasks.length} tareas y {data.history.length} sesiones guardadas, y se cargarán {pending.tasks.length} tareas y{' '}
+              {pending.history.length} sesiones del archivo.
+            </p>
+            <div className="dialog-actions">
+              <button type="button" className="btn" autoFocus onClick={() => setPending(null)}>
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => {
+                  update((d) => applyBackup(d, pending));
+                  setPending(null);
+                  setMessage('Copia importada.');
+                }}
+              >
+                Sustituir
+              </button>
+            </div>
+          </Dialog>
+        )}
+      </AnimatePresence>
     </section>
   );
 }
@@ -122,14 +126,19 @@ export function SessionsPanel({ data, today, open, onClose }: Props) {
 
   // En móvil el panel tapa todo: al abrirlo, el foco entra en él.
   useEffect(() => {
-    if (open && !wasOpen.current && matchMedia('(max-width: 900px)').matches) close.current?.focus();
+    if (open && !wasOpen.current && matchMedia('(max-width: 720px)').matches) close.current?.focus();
     wasOpen.current = open;
   }, [open]);
 
   const late = overdue(data, today);
   const records = data.history.filter((r) => r.day === selected);
-  const title =
-    selected === today ? 'Hoy' : fromDay(selected).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  const tasks = tasksOfDay(data, selected);
+  const doneCount = tasks.filter((t) => t.done).length;
+  const planned = tasks.reduce((sum, t) => sum + t.estimate, 0);
+  const date = fromDay(selected);
+  const weekday = date.toLocaleDateString('es-ES', { weekday: 'long' });
+  const title = selected === today ? 'Hoy' : weekday;
+  const subtitle = `${selected === today ? `${weekday}, ` : ''}${date.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}`;
 
   return (
     <aside id="sessions-panel" className={`panel${open ? ' is-open' : ''}`} aria-label="Sesiones" onKeyDown={(e) => {
@@ -146,37 +155,79 @@ export function SessionsPanel({ data, today, open, onClose }: Props) {
 
         <Calendar loads={dayLoads(data)} today={today} selected={selected} onSelect={(d) => setChosen(d === today ? null : d)} />
 
-        <section className="day-detail" aria-labelledby="day-title">
-          <h3 id="day-title">{title}</h3>
-          <AddTask key={selected} day={selected} placeholder="Nueva tarea para este día" />
-          <TaskList tasks={tasksOfDay(data, selected)} empty="Sin tareas este día." today={today} />
-          {records.length > 0 && (
-            <ul className="records">
-              {records.map((r) => (
-                <li key={r.id}>
-                  <strong>{new Date(r.startedAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</strong>{' '}
-                  {tramos(r.tramos)} · {r.focusMinutes} min de concentración · {duration(r.durationMs)} de sesión
-                  {r.tasksDone.length > 0 && <span>Hechas: {r.tasksDone.join(', ')}</span>}
-                </li>
-              ))}
-            </ul>
+        <div className="panel-day">
+          {selected === today && late.length > 0 && (
+            <section className="overdue" aria-labelledby="overdue-title">
+              <header>
+                <h3 id="overdue-title">
+                  Atrasadas <span>{late.length}</span>
+                </h3>
+                <button type="button" className="btn" onClick={() => update((d) => bringToToday(d, today))}>
+                  {late.length === 1 ? 'Traer a hoy' : 'Traer todas a hoy'}
+                </button>
+              </header>
+              <TaskList tasks={late} empty="" today={today} />
+            </section>
           )}
-        </section>
 
-        {selected === today && late.length > 0 && (
-          <section className="overdue" aria-labelledby="overdue-title">
+          <motion.section
+            key={selected}
+            className="day-detail"
+            aria-labelledby="day-title"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <header className="day-head">
+              <h3 id="day-title">{title}</h3>
+              <p>{subtitle}</p>
+              {tasks.length > 0 && (
+                <div className="day-load">
+                  <p>
+                    <span>
+                      <strong>{tramos(planned)}</strong> · {duration(estimatedMs(planned))}
+                    </span>
+                    <span>
+                      {doneCount} de {tasks.length} {tasks.length === 1 ? 'hecha' : 'hechas'}
+                    </span>
+                  </p>
+                  <div className="day-bar" aria-hidden="true">
+                    <div style={{ transform: `scaleX(${doneCount / tasks.length})` }} />
+                  </div>
+                </div>
+              )}
+            </header>
+            <AddTask day={selected} placeholder="Nueva tarea para este día" />
             <div>
-              <h3 id="overdue-title">Pendientes de otros días</h3>
-              <button type="button" className="btn" onClick={() => update((d) => bringToToday(d, today))}>
-                Traer a hoy
-              </button>
+              <TaskList tasks={tasks} empty="Sin tareas este día." today={today} />
             </div>
-            <TaskList tasks={late} empty="" today={today} />
-          </section>
-        )}
+          </motion.section>
 
-        <NotificationSetting />
-        <Backups data={data} />
+          {records.length > 0 && (
+            <section className="records" aria-labelledby="records-title">
+              <h3 id="records-title">Sesiones realizadas</h3>
+              <ul>
+                {records.map((r) => (
+                  <li key={r.id}>
+                    <time>{new Date(r.startedAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</time>
+                    <div>
+                      <strong>{tramos(r.tramos)}</strong> · {r.focusMinutes} min de concentración · {duration(r.durationMs)} en total
+                      {r.tasksDone.length > 0 && <span>Hechas: {r.tasksDone.join(', ')}</span>}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+
+        <details className="more">
+          <summary>
+            Avisos y copia de seguridad <ChevronDown />
+          </summary>
+          <NotificationSetting />
+          <Backups data={data} />
+        </details>
       </div>
     </aside>
   );
