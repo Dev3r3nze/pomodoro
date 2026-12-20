@@ -3,6 +3,7 @@ import { MotionConfig } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { BackgroundButtons, useBackground } from './components/Background';
 import { SessionsPanel } from './components/SessionsPanel';
+import { Spotify } from './components/Spotify';
 import { Summary } from './components/Summary';
 import { AddTask, TaskList } from './components/Tasks';
 import { MODE_LABEL, Timer } from './components/Timer';
@@ -64,7 +65,7 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code !== 'Space' || e.repeat) return;
-      if ((e.target as Element).closest('input, textarea, select, button, a, dialog, [contenteditable]')) return;
+      if (e.target instanceof Element && e.target.closest('input, textarea, select, button, a, dialog, [contenteditable]')) return;
       e.preventDefault();
       update((d) => togglePause(d, Date.now()));
     };
@@ -127,6 +128,7 @@ export function App() {
               </div>
             </section>
           </main>
+          <Spotify />
         </div>
       </div>
       {summary && <Summary summary={summary} onClose={() => setSummary(null)} />}

@@ -71,6 +71,9 @@ describe('timer', () => {
     expect(t.remainingMs(s, 65 * MIN)).toBe(10 * MIN);
     expect(t.focusMs(s, 65 * MIN)).toBe(15 * MIN);
   });
+  it('nunca muestra más que la duración del tramo', () => {
+    expect(t.remainingMs(t.startSession(1000), 800)).toBe(25 * MIN);
+  });
   it('estima la duración con los descansos intermedios', () => {
     expect(t.estimatedMs(0)).toBe(0);
     expect(t.estimatedMs(1)).toBe(25 * MIN);

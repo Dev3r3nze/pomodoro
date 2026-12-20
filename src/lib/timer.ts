@@ -26,7 +26,8 @@ export function startSession(now: number): Session {
 }
 
 export function remainingMs(s: Session, now: number): number {
-  return Math.max(0, s.endsAt - (s.pausedAt ?? now));
+  // El tope evita mostrar 25:01 si el reloj de la interfaz va unos milisegundos por detrás.
+  return Math.min(DURATION[s.mode], Math.max(0, s.endsAt - (s.pausedAt ?? now)));
 }
 
 export function sessionMs(s: Session, now: number): number {
