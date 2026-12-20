@@ -66,6 +66,17 @@ export function useSetting<T>(name: string, fallback: T): [T, (value: T) => void
   return [value, set];
 }
 
+export function useMediaQuery(query: string): boolean {
+  return useSyncExternalStore(
+    (listener) => {
+      const list = matchMedia(query);
+      list.addEventListener('change', listener);
+      return () => list.removeEventListener('change', listener);
+    },
+    () => matchMedia(query).matches,
+  );
+}
+
 /** Reloj de la interfaz. */
 export function useNow(intervalMs = 250): number {
   const [now, setNow] = useState(Date.now);

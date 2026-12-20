@@ -1,7 +1,8 @@
-import { Maximize, Minimize } from 'lucide-react';
+import { CalendarDays, Maximize, Minimize } from 'lucide-react';
 import { MotionConfig } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { BackgroundButtons, useBackground } from './components/Background';
+import { SessionsPanel } from './components/SessionsPanel';
 import { Summary } from './components/Summary';
 import { AddTask, TaskList } from './components/Tasks';
 import { MODE_LABEL, Timer } from './components/Timer';
@@ -9,7 +10,7 @@ import { notify, playIntervalEnd } from './lib/alerts';
 import { activeTask, finish, sync, tasksOfDay, togglePause, type Summary as SummaryData } from './lib/data';
 import { fromDay, toDay } from './lib/dates';
 import { clock } from './lib/format';
-import { update, useData, useNow, useSetting } from './lib/store';
+import { update, useData, useMediaQuery, useNow, useSetting } from './lib/store';
 import { remainingMs } from './lib/timer';
 
 function useFullscreen() {
@@ -32,6 +33,9 @@ export function App() {
   const [summary, setSummary] = useState<SummaryData | null>(null);
   const [notifications] = useSetting('notifications', false);
   const session = data.session;
+  const [panelOpen, setPanelOpen] = useSetting('panel', false);
+  // En móvil el panel tapa la vista: lo de detrás no debe recibir el foco.
+  const panelCovers = useMediaQuery('(max-width: 900px)') && panelOpen;
 
   // Vence los tramos; solo la pestaña que aplica el cambio avisa.
   useEffect(() => {
@@ -85,9 +89,12 @@ export function App() {
     <MotionConfig reducedMotion="user">
       {background.url && <div className="backdrop" style={{ backgroundImage: `url("${background.url}")` }} />}
       <div className={`app${background.url ? ' has-bg' : ''}`}>
-        <div className="stage">
+        <SessionsPanel data={data} today={today} open={panelOpen} onClose={() => setPanelOpen(false)} />
+        <div className="stage" inert={panelCovers}>
           <header className="topbar">
-            <div />
+            <button type="button" className="btn btn-quiet" aria-expanded={panelOpen} aria-controls="sessions-panel" onClick={() => setPanelOpen(!panelOpen)}>
+              <CalendarDays /> Sesiones
+            </button>
             <div className="topbar-group">
               <BackgroundButtons background={background} />
               <button
